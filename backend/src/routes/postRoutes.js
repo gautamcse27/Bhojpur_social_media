@@ -1,0 +1,5 @@
+import {Router} from 'express';import multer from 'multer';import path from 'path';import fs from 'fs';import {fileURLToPath} from 'url';import {authenticate} from '../middleware/auth.js';import {createPost,listPosts} from '../controllers/postController.js';
+const r=Router();const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../',process.env.UPLOAD_DIR||'uploads');fs.mkdirSync(base,{recursive:true});
+const storage=multer.diskStorage({destination:(req,file,cb)=>cb(null,base),filename:(req,file,cb)=>cb(null,`${Date.now()}-${Math.round(Math.random()*1e9)}${path.extname(file.originalname).toLowerCase()}`)});
+const upload=multer({storage,limits:{fileSize:(Number(process.env.MAX_FILE_SIZE_MB)||25)*1024*1024,files:5},fileFilter:(req,file,cb)=>/^image\/(jpeg|png|webp)|^video\/(mp4|quicktime)$/.test(file.mimetype)?cb(null,true):cb(new Error('केवल JPG, PNG, WEBP, MP4 या MOV फाइल स्वीकार्य हैं'))});
+r.use(authenticate);r.get('/',listPosts);r.post('/',upload.array('media',5),createPost);export default r;
